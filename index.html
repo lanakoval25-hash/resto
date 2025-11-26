@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Гід по закладах Білої Церкви</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+body { font-family: Arial, sans-serif; background:#f4f4f4; margin:0; padding:0; }
+.container { width:95%; max-width:1200px; margin:auto; padding:20px; }
+h1 { text-align:center; margin-bottom:20px; }
+.place-card { background:#fff; padding:15px; border-radius:10px; margin-bottom:15px; display:flex; gap:15px; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+.place-icon { font-size:34px; min-width:40px; }
+.place-info h3 { margin:0 0 5px; font-size:20px; }
+.address { color:#555; font-size:0.9em; }
+.desc { margin:10px 0; font-size:0.95em; }
+.links a { margin-right:10px; color:#3498db; text-decoration:none; font-size:0.9em; }
+.btn-route { display:inline-block; margin-top:8px; background:#3498db; color:#fff; padding:6px 12px; border-radius:5px; text-decoration:none; font-size:14px; }
+#map { height:400px; margin:30px 0; border-radius:10px; }
+@media(max-width:600px) {
+  .place-card { flex-direction:column; }
+  .place-icon { font-size:28px; }
+  h1 { font-size:24px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Гід по закладах Білої Церкви</h1>
+
+<div id="places-list"></div>
+
+<h2>🗺 Мапа закладів</h2>
+<div id="map"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+const places = [
+  {name:"Rikabar", address:"Ставищенська, 2", category:"restaurant", icon:"🍽", desc:"Затишний ресторан-готель з українською кухнею.", coords:[49.7894,30.1142]},
+  {name:"Суліко", address:"Іванцева, 11", category:"restaurant", icon:"🥘", desc:"Грузійська кухня та атмосферні вечори.", coords:[49.8032,30.1255]},
+  {name:"Берегиня", address:"Олександрійський, 179", category:"restaurant", icon:"🍴", desc:"Сімейний ресторан з українською традиційною кухнею.", coords:[49.8070,30.1018]},
+  {name:"Трактир", address:"Олександрійський, 13А", category:"restaurant", icon:"🍗", desc:"Класичний трактир з домашньою їжею.", coords:[49.8028,30.1135]},
+  {name:"Ambar", address:"Олександрійський, 47", category:"restaurant", icon:"🍷", desc:"Ресторан з авторською кухнею та винною картою.", coords:[49.8015,30.1083]},
+  {name:"Кузня", address:"Парк Олександрія", category:"restaurant", icon:"🌳", desc:"Ресторан на природі з чудовим видом.", coords:[49.8092,30.0902]},
+  {name:"Театр Палас", address:"Торгова площа, 3", category:"restaurant", icon:"🎭", desc:"Ресторан поруч з театром, ідеально для вечері перед виставою.", coords:[49.7955,30.1192]},
+  {name:"Potato House", address:"Олександрійський, 97", category:"restaurant", icon:"🥔", desc:"Фастфуд та крафтові картопляні страви.", coords:[49.7995,30.1064]},
+  {name:"Papa Don", address:"Б. Хмельницького, 22А", category:"restaurant", icon:"🍕", desc:"Піца та італійська кухня.", coords:[49.7888,30.1225]},
+  {name:"Челентано", address:"Незалежності, 53Е", category:"restaurant", icon:"🍕", desc:"Популярна піцерія з великим вибором піци.", coords:[49.8141,30.0740]},
+
+  {name:"Теплиця", address:"ГНС 36", category:"cafe", icon:"🌿", desc:"Кав’ярня з еко-атмосферою та свіжими десертами.", coords:[49.7929,30.1213]},
+  {name:"Арома Кава", address:"ГНС 2А", category:"cafe", icon:"☕", desc:"Місце для справжніх любителів кави.", coords:[49.7933,30.1220]},
+  {name:"Львівська кав’ярня", address:"Торгова площа, 8", category:"cafe", icon:"☕", desc:"Кав’ярня у львівському стилі.", coords:[49.7960,30.1187]},
+  {name:"Філіжанка", address:"Ярослава Мудрого, 11", category:"cafe", icon:"🥐", desc:"Міні-кафе з домашньою випічкою.", coords:[49.7972,30.1172]},
+  {name:"Confetka", address:"Торгова площа, 7/1", category:"cafe", icon:"🍰", desc:"Кондитерська з тортами на будь-який смак.", coords:[49.7968,30.1181]},
+  {name:"Діліжанс", address:"ГНС 2", category:"cafe", icon:"☕", desc:"Смачна кава та швидкі сніданки.", coords:[49.7931,30.1218]},
+
+  {name:"Сховище", address:"Ярослава Мудрого, 17", category:"bar", icon:"🍺", desc:"Бар з живою музикою та крафтовим пивом.", coords:[49.7979,30.1150]},
+  {name:"Bunker Muz", address:"Торгова площа, 3", category:"bar", icon:"🎵", desc:"Музичний бар у центрі міста.", coords:[49.7956,30.1190]},
+  {name:"Underground Pub", address:"Стуса, 23", category:"bar", icon:"🍻", desc:"Паб з вечірками та кращими коктейлями.", coords:[49.8104,30.1029]},
+
+  {name:"City Park Hotel", address:"Ярослава Мудрого, 14", category:"hotel", icon:"🏨", desc:"Затишний готель у центрі міста.", coords:[49.7970,30.1160]},
+  {name:"Готель Соборний", address:"Пл. Соборна, 1/1", category:"hotel", icon:"🏩", desc:"Готель з класичними номерами та сніданком.", coords:[49.7977,30.1189]},
+  {name:"Готель Кларк", address:"Олеся Гончара, 1/42", category:"hotel", icon:"🏨", desc:"Сучасний готель з усіма зручностями.", coords:[49.8028,30.0861]},
+  {name:"Готель Рось", address:"Олександрійський, 94", category:"hotel", icon:"🏨", desc:"Готель поруч з парком та магазинами.", coords:[49.8030,30.1020]},
+  {name:"МотельЧИК", address:"Леваневського, 128", category:"hotel", icon:"🚗", desc:"Мотель для коротких зупинок з парковкою.", coords:[49.8104,30.0666]}
+];
+
+const list = document.getElementById("places-list");
+places.forEach(p=>{
+  list.innerHTML += `
+  <div class="place-card">
+    <div class="place-icon">${p.icon}</div>
+    <div class="place-info">
+      <h3>${p.name}</h3>
+      <div class="address">${p.address}</div>
+      <div class="desc">${p.desc}</div>
+      <a class="btn-route" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${p.coords[0]},${p.coords[1]}">Прокласти маршрут</a>
+    </div>
+  </div>
+  `;
+});
+
+// === КАРТА ===
+const map = L.map("map").setView([49.80, 30.11], 13);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
+
+// Шари для категорій
+const layers = {
+  restaurant: L.layerGroup(),
+  cafe: L.layerGroup(),
+  bar: L.layerGroup(),
+  hotel: L.layerGroup()
+};
+
+places.forEach(p=>{
+  const marker = L.marker(p.coords).bindPopup(`<b>${p.name}</b><br>${p.address}<br>${p.desc}<br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${p.coords[0]},${p.coords[1]}">Маршрут</a>`);
+  layers[p.category].addLayer(marker);
+});
+
+// Додаємо шари на карту
+layers.restaurant.addTo(map);
+layers.cafe.addTo(map);
+layers.bar.addTo(map);
+layers.hotel.addTo(map);
+
+L.control.layers({
+  "Ресторани": layers.restaurant,
+  "Кав’ярні": layers.cafe,
+  "Бари / Паби": layers.bar,
+  "Готелі": layers.hotel
+}).addTo(map);
+
+</script>
+</body>
+</html>
